@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gate Rush: the airport sip game</title>
+<meta name="description" content="Gate Rush is the airport sip game. Enter your flight, play the rules at the bar, and the countdown gets everyone to the gate on time. 18+ only.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Gate Rush: the airport sip game">
+<meta property="og:description" content="Enter your flight, play the rules at the bar, and make the gate on time. 18+ only.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gaterush.net/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000'/%3E%3Ctext x='32' y='46' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='40' text-anchor='middle' fill='%23ffd400'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud pub game with airport tannoy energy
+   IDEA: a departures board that shouts at you
+   PICTURE: split flap opener, big flap clock, pints that glow red when owed
+   COLOUR/TYPE: board black, flap yellow, beer amber, alarm red; Barlow Condensed
+   LAYOUT: one phone column: opener, then clock, mic, drinkers, rules, A team, finale */
+:root{color-scheme:dark;--bg:#0d0d0f;--panel:#18181c;--line:#2a2a30;--ink:#f3f1ea;--dim:#9a988f;--flap:#ffd400;--beer:#f0a020;--red:#ff3b30;--ok:#3ddc84}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",sans-serif;margin:0;line-height:1.05}
+h2{font-size:24px;color:var(--flap);margin:0 0 10px}
+.band{padding:18px max(4vw,14px);max-width:640px;margin:0 auto}
+button{font:inherit;border:0;border-radius:12px;min-height:44px;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--flap);outline-offset:2px}
+input,select{font:inherit;font-size:16px;background:#0d0d0f;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#age{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:20px}
+.agebox{max-width:380px;width:100%;background:var(--panel);border:2px solid var(--flap);border-radius:20px;padding:24px;text-align:center}
+.agebox .big{font-size:64px;color:var(--flap)}
+.agebox h3{font-size:28px;margin:6px 0}
+.agebox p{color:var(--dim);font-size:15px;margin:0 0 18px}
+.agebtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.agebtns button{font:800 22px "Barlow Condensed";min-height:54px}
+#ageYes{background:var(--flap);color:#000}#ageNo{background:#26262c}
+</style>
+<div id="age" role="dialog" aria-modal="true" aria-labelledby="ageH">
+ <div class="agebox">
+  <div class="big">18+</div>
+  <h3 id="ageH">Are you 18 or over?</h3>
+  <p id="ageMsg">Gate Rush is a drinking game for adults. You must be of legal drinking age to play.</p>
+  <div class="agebtns" id="ageBtns"><button id="ageNo">No</button><button id="ageYes">Yes, I'm 18+</button></div>
+ </div>
+</div>
+
+<style>
+#opener{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;justify-content:center;padding:24px max(6vw,18px);overflow-y:auto}
+.flaps{display:flex;gap:5px;justify-content:center;margin-bottom:8px}
+.flaps span{width:clamp(34px,11vw,64px);height:clamp(50px,16vw,92px);background:#1c1c1c;border-radius:7px;display:grid;place-items:center;font:800 clamp(34px,11vw,66px)/1 "Barlow Condensed";color:var(--flap);position:relative}
+.flaps span::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#000}
+.tag{text-align:center;color:var(--dim);margin:0 0 26px;font-size:15px}
+.form{max-width:420px;margin:0 auto;width:100%;display:grid;gap:12px}
+.form label{font-size:13px;color:var(--dim);display:grid;gap:4px}
+#fn::placeholder{color:#4a4a4a}
+#fn{font:800 40px/1 "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;text-align:center;color:var(--flap);background:#1c1c1c;border:2px solid #333;min-height:72px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cta{background:var(--flap);color:#000;font:800 26px "Barlow Condensed";min-height:60px;letter-spacing:.04em}
+.cta:disabled{opacity:.35}
+.small{font-size:13px;color:var(--dim);text-align:center}
+input[type=time]{display:block;-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
+.plhead{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:-4px}
+#plist,#clist{display:grid;gap:8px}
+#clist .prow2 b{color:var(--ok)}
+.scnote{margin:-2px 0 0;font-size:14px;color:var(--dim)}
+.prow2{display:grid;grid-template-columns:34px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.prow2 b{font:800 22px "Barlow Condensed";color:var(--flap);text-align:center}
+.prow2 button{background:#26262c;font-size:20px;color:var(--dim)}
+.prow2 button:disabled{opacity:.3}
+.addp{background:transparent;border:2px dashed #444;color:var(--flap);font:700 20px "Barlow Condensed"}
+.addp:disabled{opacity:.35}
+</style>
+<div id="opener">
+ <div class="flaps" id="flaps"></div>
+ <p class="tag">The airport sip game. Enter your flight to board.</p>
+ <form class="form" id="startForm">
+  <label>Flight number<input id="fn" autocomplete="off" maxlength="8" placeholder="EZY1234"></label>
+  <div class="row2"><label>Departs<input id="dep" type="time" value="13:05"></label><label>Heading to<input id="dest" value="Düsseldorf"></label></div>
+  <div class="row2"><label>Flying from<select id="apt"></select></label><label>Gate closes (mins before)<input id="closeMin" type="number" inputmode="numeric" min="10" max="60" value="30"></label></div>
+  <div class="plhead"><span>Drinkers</span><span id="pcount">1 of 12</span></div>
+  <div id="plist"></div>
+  <button type="button" class="addp" id="addP">+ Add player</button>
+  <div class="plhead" style="margin-top:8px"><span>Scouts</span><span id="ccount">0</span></div>
+  <p class="scnote">Non drinking players who help the drinkers make it onto the plane. They do quests for points, and every point is a sip they can hand to a drinker.</p>
+  <div id="clist"></div>
+  <button type="button" class="addp" id="addC">+ Add scout</button>
+  <button class="cta" id="go" disabled>BOARD THE GAME</button>
+  <p class="small">One phone per group. Stick it in the middle of the table.</p>
+ </form>
+</div>
+
+<style>
+.board{background:#000;border-bottom:3px solid var(--flap)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.top h1{font-size:32px;color:var(--flap)}
+.flight{color:var(--dim);font-size:14px;text-align:right}
+.flight b{color:var(--ink);font:700 18px "Barlow Condensed"}
+.clock{display:flex;gap:6px;margin:12px 0 6px}
+.clock span{flex:1;background:#1c1c1c;border-radius:8px;text-align:center;font:800 clamp(52px,17vw,96px)/1.1 "Barlow Condensed";color:var(--flap);position:relative}
+.clock span::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#000}
+.clock b{font:800 clamp(52px,17vw,96px)/1.1 "Barlow Condensed";color:var(--flap)}
+.status{font:700 21px/1.2 "Barlow Condensed";text-align:center;padding:8px;border-radius:10px;background:#1c1c1c}
+.status.warn{background:var(--beer);color:#000}.status.go{background:var(--red);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;font-size:13px;color:var(--dim);text-align:center}
+.times strong{display:block;font:700 20px "Barlow Condensed";color:var(--ink)}
+</style>
+<header class="board"><div class="band">
+ <div class="top"><h1>GATE RUSH</h1><div class="flight"><b id="hFlight"></b><br><span id="hRoute"></span></div></div>
+ <div class="clock" id="clock"></div>
+ <div class="status" id="status">Loading…</div>
+ <div class="times"><div>Last sip<strong id="tLast"></strong></div><div>Leave<strong id="tLeave"></strong></div><div>Gate closes<strong id="tClose"></strong></div></div>
+</div></header>
+
+<style>
+.guide{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--flap);border-radius:16px;padding:14px}
+.guide h3{font-size:22px;margin-bottom:6px}
+.gtip{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.gtip:first-of-type{border-top:0}
+.gtip i{font-style:normal;font:800 18px "Barlow Condensed";color:#000;background:var(--flap);border-radius:6px;height:26px;display:grid;place-items:center}
+.gnow{margin-top:8px;padding:10px;border-radius:10px;background:#2a2410;color:var(--flap);font-weight:600;font-size:15px}
+</style>
+<section class="band">
+ <div class="guide"><h3 id="guideH">Gate guide</h3><div id="guideNow" class="gnow hide"></div><div id="guideTips"></div></div>
+</section>
+
+<style>
+.mic{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+#micBtn{width:64px;height:64px;border-radius:50%;background:#26262c;display:grid;place-items:center}
+#micBtn svg{width:28px;height:28px;fill:var(--ink)}
+#micBtn.on{background:var(--red);box-shadow:0 0 0 0 rgba(255,59,48,.6);animation:ring 1.4s infinite}
+@keyframes ring{70%{box-shadow:0 0 0 16px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.mic h3{font-size:20px}.mic p{margin:0;font-size:14px;color:var(--dim)}
+#heard{margin-top:6px;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:21px}
+</style>
+<section class="band">
+ <div class="mic">
+  <button id="micBtn" aria-label="Start listening"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg></button>
+  <div><h3 id="micTitle">Tap to start listening</h3><p id="micNote">The mic hears trigger words and hands out sips automatically. Make sure everyone at the table knows it's on.</p><div id="heard"></div></div>
+ </div>
+</section>
+
+<style>
+.players{display:grid;gap:10px}
+.p{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px;transition:border-color .3s,box-shadow .3s}
+.p.owe{border-color:var(--red);box-shadow:0 0 24px rgba(255,59,48,.45);animation:glow 1.2s infinite}
+@keyframes glow{50%{box-shadow:0 0 6px rgba(255,59,48,.2)}}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.sips{font:800 32px "Barlow Condensed";color:var(--beer);white-space:nowrap;text-align:right}
+.sips small{font:500 13px Barlow;color:var(--dim)}
+.glass{height:22px;background:#000;border-radius:9px;overflow:hidden;margin:10px 0 4px;position:relative}
+.glass i{display:block;height:100%;background:linear-gradient(90deg,var(--beer),#ffcc55);transition:width .3s,background .3s}
+.p.owe .glass i{background:linear-gradient(90deg,#b3150c,var(--red))}
+.lbl{font-size:13px;color:var(--dim)}
+.drink{display:none;width:100%;margin-top:8px;background:var(--red);color:#fff;font:800 22px "Barlow Condensed";min-height:54px}
+.p.owe .drink{display:block}
+.pb{display:flex;gap:6px;margin-top:6px}
+.pb button{flex:1;background:#26262c}
+input[type=range]{padding:0;border:0;min-height:30px;accent-color:var(--beer)}
+</style>
+<section class="band">
+ <h2>B Team: the drinkers</h2>
+ <div class="players" id="players"></div>
+</section>
+
+<style>
+.roles{display:grid;gap:10px}
+.role{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--flap);border-radius:14px;padding:12px}
+.role h3{font-size:20px}.role p{margin:2px 0 8px;color:var(--dim);font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.alert{margin-top:8px;padding:10px;border-radius:10px;font-weight:600;display:none}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.sc .pts{font:800 30px "Barlow Condensed";color:var(--ok);white-space:nowrap}.sc .pts small{font:500 13px Barlow;color:var(--dim)}
+.xchange{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:#0f2a1c;border:2px solid var(--ok);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.xbig{font:800 26px/1 "Barlow Condensed";color:var(--ok);white-space:nowrap}
+.bank{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{font:700 15px "Barlow Condensed";background:#26262c;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.chip b{color:var(--beer);font-size:18px}
+.give{flex:1;min-width:150px;background:var(--ok);color:#000;font:800 20px "Barlow Condensed";min-height:48px}
+.give:disabled{background:#26262c;color:var(--dim)}
+.role.mvp{border-left-color:var(--ok);box-shadow:0 0 18px rgba(61,220,132,.25)}
+.quests{display:grid;gap:8px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:10px 12px;border-radius:14px;text-align:left;width:100%}
+.q small{display:block;color:var(--dim);font-size:13px}
+.q em{font:800 20px "Barlow Condensed";font-style:normal;color:#000;background:var(--ok);border-radius:8px;padding:2px 10px;white-space:nowrap}
+.q.done{opacity:.55}.q.done em{background:#26262c;color:var(--ok)}
+.who2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.who2 button{flex:1 1 30%;background:var(--ok);color:#000;font-weight:600}
+.alert.on{display:block}.alert.red{background:var(--red);color:#fff}.alert.ok{background:#173d29;color:var(--ok)}
+</style>
+<section class="band">
+ <h2>Scouts</h2>
+ <p class="lbl" style="margin:-4px 0 10px">Non drinkers who get the drinkers onto the plane. Top scout is MVP.</p>
+ <div class="xchange"><div class="xbig">1 PT = 1 SIP</div><div>Scouts earn points from quests. Every point goes in their sip bank, ready to hand to any drinker they like.</div></div>
+ <div class="roles" id="scouts"></div>
+ <div class="role" style="margin-top:10px"><h3>Gate desk</h3><p>Whoever finds the gate fills this in. The whole game moves with it.</p>
+  <div class="two"><input id="gate" autocapitalize="characters" placeholder="Gate (e.g. 104, B42)"><input id="walk" inputmode="numeric" placeholder="Walk (mins)"></div>
+  <div class="alert" id="scoutAlert"></div></div>
+ <h2 style="margin-top:18px">Scout quests</h2>
+ <div class="quests" id="quests"></div>
+ <div class="who2 hide" id="qwho"></div>
+</section>
+
+<style>
+.rules{display:grid;gap:8px}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:10px 12px;border-radius:14px;text-align:left;width:100%}
+.rule em{font:800 20px "Barlow Condensed";font-style:normal;color:#000;background:var(--beer);border-radius:8px;padding:2px 10px;white-space:nowrap}
+.rule small{display:block;color:var(--dim);font-size:13px}
+.rule:active{transform:scale(.98)}
+</style>
+<section class="band">
+ <h2>Sip when…</h2>
+ <p class="lbl" style="margin:-4px 0 10px">The mic listens for the words in quotes. Tap a rule to trigger it by hand.</p>
+ <div class="rules" id="rules"></div>
+</section>
+
+<style>
+.finale{background:var(--flap);color:#000;border-radius:16px;padding:16px}
+.finale h2{color:#000}.finale .big{font-size:28px}.finale p{margin:6px 0 0}
+.golden{margin-top:12px;border:2px dashed var(--line);border-radius:14px;padding:12px;color:var(--dim);font-size:14px}
+.golden b{color:var(--ink)}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.links button{background:transparent;color:var(--dim);text-decoration:underline}
+</style>
+<section class="band">
+ <div class="finale"><h2>Last Sip Finale</h2><div class="big" id="dest2">Most pint left buys round one</div><p id="leader"></p></div>
+ <div class="golden"><b>Golden rule:</b> if the Timekeeper says go, you go. Anyone who makes the group run for the gate buys the next round. When the Scout enters a far gate, the app moves everything earlier for you.</div>
+ <div class="links"><button id="reset">Reset scores</button><button id="newFlight">New flight</button></div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);margin-top:10px}
+footer p{margin:0 0 6px;font-size:13px;color:var(--dim)}
+footer b{color:var(--ink)}footer a{color:var(--flap)}
+</style>
+<footer class="band">
+ <p><b>Drink responsibly.</b> Sips, not pints. You can swap any sip for water and still play.</p>
+ <p>Airlines can refuse to let anyone board who seems drunk, and being drunk on a plane is an offence. Nobody misses a flight for this game.</p>
+ <p>18+ only. For advice on alcohol visit <a href="https://www.drinkaware.co.uk">drinkaware.co.uk</a>.</p>
+</footer>
+
+<style>
+#pop{position:fixed;inset:0;z-index:30;background:rgba(120,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;animation:flash .5s 3}
+@keyframes flash{50%{background:rgba(255,59,48,.95)}}
+#pop .heard{font-size:15px;opacity:.85;max-width:420px}
+#pop .sip{font:800 clamp(72px,24vw,140px)/1 "Barlow Condensed";color:#fff}
+#pop .who{font:800 clamp(30px,9vw,48px)/1.1 "Barlow Condensed";color:var(--flap);margin:8px 0 18px}
+#pop .swap{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:420px}
+#pop .swap button{background:rgba(0,0,0,.35);color:#fff;padding:0 14px}
+#pop .ok{margin-top:18px;background:#fff;color:#000;font:800 22px "Barlow Condensed";padding:0 28px;min-height:54px}
+</style>
+<div id="pop" class="hide" role="alertdialog" aria-live="assertive">
+ <div class="heard" id="popHeard"></div>
+ <div class="sip" id="popSip">SIP!</div>
+ <div class="who" id="popWho"></div>
+ <div class="swap" id="popSwap"></div>
+ <button class="ok" id="popOk">Got it</button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ');
+const blank=()=>({flight:'',dep:'13:05',dest:'Düsseldorf',apt:'LGW-N',closeMin:30,players:[],scouts:[],quests:{},gate:'',walk:'',t:0});
+const APTS={
+ 'LGW-N':{n:'London Gatwick North',tips:['Gates 101 to 113 are on the far pier over the airbridge. Allow about 15 minutes from the shops.'],far:g=>/^1(0[1-9]|1[0-3])$/.test(g)?{m:5,msg:`Gate ${g} is over the airbridge. Everything moves 5 minutes earlier.`}:null},
+ 'LGW-S':{n:'London Gatwick South',tips:['South Terminal gates are spread over three piers. The far ends can be a 10 to 15 minute walk.']},
+ 'LHR-T5':{n:'Heathrow Terminal 5',tips:['A gates are a short walk. B and C gates need the transit train, so allow 15 to 20 minutes.'],far:g=>/^[BC]/.test(g)?{m:5,msg:`Gate ${g} needs the transit train. Everything moves 5 minutes earlier.`}:null},
+ 'LHR-T2':{n:'Heathrow Terminal 2',tips:['B gates are reached through an underground walkway, so allow extra time.'],far:g=>/^B/.test(g)?{m:5,msg:`Gate ${g} is through the walkway. Everything moves 5 minutes earlier.`}:null},
+ 'LHR-T3':{n:'Heathrow Terminal 3',tips:['Some gates are a 10 to 15 minute walk. Follow the walking time signs.']},
+ 'LHR-T4':{n:'Heathrow Terminal 4',tips:['Some gates are a 10 to 15 minute walk. Follow the walking time signs.']},
+ 'STN':{n:'London Stansted',tips:['Most gates are in satellites reached by a shuttle train. Allow time to queue for it.'],far:g=>g?{m:5,msg:`Gate ${g} likely means the shuttle train. Everything moves 5 minutes earlier.`}:null},
+ 'LTN':{n:'London Luton',tips:['Walks are short, but security and the departure lounge get busy, so do not get comfy.']},
+ 'MAN':{n:'Manchester',tips:['Terminals are big and gates can be a long walk. Check the walking time signs.']},
+ 'OTHER':{n:'Another airport',tips:['Ask the Scout to find the walking time signs, or walk it once and time it.']}};
+const GEN=['Gates usually show on the boards and in your airline app around 40 to 50 minutes before departure. The Scout watches both.',
+ 'Gate closing is strict. Budget airlines usually close 30 minutes before departure, and some airlines close at 20.',
+ 'Use the walking time signs, then add 5 minutes because groups are slow.',
+ 'Toilets before you walk. Boarding pass open, passport in hand.',
+ 'Gates change. If the board says gate changed, the Scout re-times the walk.'];
+let S=blank();
+try{const x=JSON.parse(localStorage.getItem('gaterush2'));if(x&&Array.isArray(x.players))S=Object.assign(blank(),x)}catch(e){}
+let rec=null,listening=false,actx=null,lastFire={},popTarget=null;
+
+/* opener flaps */
+const word='GATE RUSH',chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+$('flaps').innerHTML=[...word].map(c=>`<span>${c===' '?'':c}</span>`).join('');
+[...$('flaps').children].forEach((el,i)=>{if(word[i]===' ')return;let n=0;const id=setInterval(()=>{el.textContent=chars[Math.floor(Math.random()*chars.length)];if(++n>8+i*3){clearInterval(id);el.textContent=word[i]}},60)});
+const fnOk=()=>/^[A-Z]{2,3}\d{1,4}[A-Z]?$/.test($('fn').value.replace(/\s/g,'').toUpperCase());
+const MAXP=12;
+const LIST={p:{box:'plist',def:'Drinker',min:1},c:{box:'clist',def:'Scout',min:0}};
+const vals=k=>[...$(LIST[k].box).querySelectorAll('input')].map(el=>el.value);
+let OP={p:['Drinker 1'],c:[]};
+function plRows(){for(const k of ['p','c']){const L=LIST[k],list=OP[k];
+  $(L.box).innerHTML=list.map((n,i)=>`<div class="prow2"><b>${i+1}</b><input data-k="${k}" data-i="${i}" value="${esc(n)}" placeholder="${L.def} ${i+1}" aria-label="${L.def} ${i+1} name" maxlength="24"><button type="button" data-rm="${k}${i}" aria-label="Remove ${L.def} ${i+1}" ${list.length<=L.min?'disabled':''}>×</button></div>`).join('')}
+ const tot=OP.p.length+OP.c.length,full=tot>=MAXP;
+ $('pcount').textContent=`${tot} of ${MAXP} players`;$('ccount').textContent=OP.c.length?`${OP.c.length} scout${OP.c.length>1?'s':''}`:'none yet';
+ $('addP').disabled=full;$('addC').disabled=full;$('addP').textContent=full?'Max 12 players':'+ Add player';$('addC').textContent=full?'Max 12 players':'+ Add scout'}
+const sync=()=>{OP.p=vals('p');OP.c=vals('c')};
+const renum=(k,a)=>a.map((n,i)=>new RegExp(`^${LIST[k].def} \\d+$`).test(n)?`${LIST[k].def} ${i+1}`:n);
+plRows();
+function addTo(k){sync();if(OP.p.length+OP.c.length>=MAXP)return;OP[k].push(`${LIST[k].def} ${OP[k].length+1}`);plRows();const ins=$(LIST[k].box).querySelectorAll('input');const last=ins[ins.length-1];last.focus();last.select()}
+$('addP').addEventListener('click',()=>addTo('p'));$('addC').addEventListener('click',()=>addTo('c'));
+$('startForm').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;sync();const k=b.dataset.rm[0],i=+b.dataset.rm.slice(1);
+ if(OP[k].length<=LIST[k].min)return;OP[k].splice(i,1);OP[k]=renum(k,OP[k]);plRows()});
+$('apt').innerHTML=Object.entries(APTS).map(([k,a])=>`<option value="${k}">${esc(a.n)}</option>`).join('');
+$('fn').addEventListener('input',()=>{$('go').disabled=!fnOk();const f=$('fn').value.toUpperCase();
+ if(/^(BA|BAW)\d/.test(f))$('closeMin').value=20;else if(/^(EZY|U2|FR|RYR|LS|EXS|W6|WZZ)\d/.test(f))$('closeMin').value=30});
+/* 18+ */
+let adult=false;try{adult=localStorage.getItem('gaterush18')==='yes'}catch(e){}
+if(adult)$('age').classList.add('hide');
+$('ageYes').addEventListener('click',()=>{try{localStorage.setItem('gaterush18','yes')}catch(e){}$('age').classList.add('hide');$('fn').focus()});
+$('ageNo').addEventListener('click',()=>{$('ageMsg').textContent='Sorry, Gate Rush is for over 18s only. Have a safe flight!';$('ageBtns').classList.add('hide')});
+$('startForm').addEventListener('submit',e=>{e.preventDefault();if(!fnOk())return;
+ S.flight=$('fn').value.replace(/\s/g,'').toUpperCase();S.dep=$('dep').value||'13:05';S.dest=$('dest').value.trim()||'the destination';
+ S.apt=APTS[$('apt').value]?$('apt').value:'OTHER';S.closeMin=Math.max(10,Math.min(60,parseInt($('closeMin').value,10)||30));
+ sync();const names=OP.p.map((v,i)=>v.trim()||`Drinker ${i+1}`).slice(0,MAXP);
+ S.players=(names.length?names:['Drinker 1']).map(n=>({n,s:0,owe:0,l:100}));S.gate='';S.walk='';
+ S.scouts=OP.c.map((v,i)=>({n:v.trim()||`Scout ${i+1}`,pts:0,bank:0})).slice(0,MAXP-S.players.length);S.quests={};
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ boot(true)});
+
+/* rules */
+const rules=()=>{const d=norm(S.dest).trim();const v=[d];if(d.includes('dusseldorf'))v.push('duesseldorf','dusseldorf');
+ return[
+ {id:'dest',w:v,t:`Someone says "${S.dest}"`,d:'App picks a drinker at random',n:1,one:true},
+ {id:'final',w:['final call'],t:'A "final call" announcement plays',d:'Everyone',n:2},
+ {id:'easy',w:['easyjet','easy jet'],t:'Anyone says "easyJet"',d:'Everyone',n:1},
+ {id:'pass',w:['boarding pass'],t:'Someone mentions their "boarding pass"',d:'App picks a drinker at random',n:2,one:true},
+ {id:'loads',w:['loads of time','plenty of time','lots of time'],t:'Someone says "we\'ve got loads of time"',d:'Everyone',n:1},
+ {id:'gate',w:['gate number','what gate','which gate'],t:'A gate goes up on the board, or "which gate"',d:'Everyone',n:1}]};
+function drawRules(){$('rules').innerHTML=rules().map(r=>`<button class="rule" data-r="${r.id}"><span>${esc(r.t)}<small>${esc(r.d)}</small></span><em>${r.n} sip${r.n>1?'s':''}</em></button>`).join('')}
+$('rules').addEventListener('click',e=>{const b=e.target.closest('.rule');if(b)fire(rules().find(r=>r.id===b.dataset.r),'')});
+
+function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.frequency.setValueAtTime(660,actx.currentTime+.15);o.stop(actx.currentTime+.35)}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function fire(r,heard){if(!r||!S.players.length)return;lastFire[r.id]=Date.now();
+ let idx;if(r.one){idx=[Math.floor(Math.random()*S.players.length)]}else idx=S.players.map((_,i)=>i);
+ idx.forEach(i=>S.players[i].owe+=r.n);change();
+ popTarget=r.one?{i:idx[0],n:r.n}:null;
+ $('popHeard').textContent=heard?`Heard: "${heard}"`:r.t;
+ $('popSip').textContent=r.n>1?`${r.n} SIPS!`:'SIP!';
+ $('popWho').textContent=r.one?S.players[idx[0]].n:'EVERYONE';
+ $('popSwap').innerHTML=r.one?S.players.map((p,i)=>i===idx[0]?'':`<button data-sw="${i}">Actually ${esc(p.n)}</button>`).join(''):'';
+ $('pop').classList.remove('hide');beep()}
+$('popSwap').addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b||!popTarget)return;const j=+b.dataset.sw;
+ const a=S.players[popTarget.i];a.owe=Math.max(0,a.owe-popTarget.n);S.players[j].owe+=popTarget.n;popTarget.i=j;
+ $('popWho').textContent=S.players[j].n;$('popSwap').innerHTML='';change()});
+$('popOk').addEventListener('click',()=>$('pop').classList.add('hide'));
+
+/* players */
+function drawPlayers(){
+ $('players').innerHTML=S.players.map((p,i)=>`<div class="p${p.owe>0?' owe':''}"><div class="prow"><input data-name="${i}" value="${esc(p.n)}" aria-label="Name"><div class="sips">${p.s} <small>sips done</small></div></div>
+ <div class="glass"><i style="width:${p.l}%"></i></div><div class="lbl">Pint left: ${p.l}%${p.owe>0?` · <b style="color:var(--red)">owes ${p.owe}</b>`:''}</div>
+ <button class="drink" data-dr="${i}">I'VE DRUNK IT ✓ (${p.owe})</button>
+ <input type="range" min="0" max="100" step="5" value="${p.l}" data-l="${i}" aria-label="Pint left">
+ <div class="pb"><button data-m="${i}">−1 sip</button><button data-a="${i}">+1 sip</button></div></div>`).join('');
+ drawFinale()}
+function drawFinale(){if(!S.players.length)return;const max=Math.max(...S.players.map(p=>p.l)),top=S.players.filter(p=>p.l===max);
+ const most=Math.max(...S.players.map(p=>p.s)),sp=S.players.filter(p=>p.s===most);
+ $('dest2').textContent=`Most pint left buys round one in ${S.dest}`;
+ $('leader').textContent=(top.length===S.players.length?'All level so far.':`Currently paying: ${top.map(p=>p.n).join(' & ')} (${max}% left).`)+(most>0?` Most sips: ${sp.map(p=>p.n).join(' & ')} with ${most}.`:'')+scoutMvp()}
+function scoutMvp(){const sc=S.scouts||[];if(!sc.length)return'';const t=Math.max(...sc.map(c=>c.pts));if(!t)return' Scout MVP: still up for grabs.';return` Scout MVP: ${sc.filter(c=>c.pts===t).map(c=>c.n).join(' & ')} with ${t} pts. The loser buys their snacks.`}
+$('players').addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.name!=null){S.players[+t.dataset.name].n=t.value||'Drinker';drawFinale();change(true)}
+ if(t.dataset.l!=null){S.players[+t.dataset.l].l=+t.value;const lb=t.parentElement.querySelector('.glass i');lb.style.width=t.value+'%';drawFinale();change(true)}});
+$('players').addEventListener('change',e=>{if(e.target.dataset.l!=null)drawPlayers()});
+$('players').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.dr!=null){const p=S.players[+b.dataset.dr];p.s+=p.owe;p.l=Math.max(0,p.l-5*p.owe);p.owe=0;change()}
+ if(b.dataset.a!=null){S.players[+b.dataset.a].s++;change()}
+ if(b.dataset.m!=null){const p=S.players[+b.dataset.m];p.s=Math.max(0,p.s-1);change()}});
+
+/* scouts and quests */
+const ROLES=['Gate Finder: spot the gate first and time the walk','Timekeeper: call 10 minutes left and last sip','Board Watcher: referee who backs up the mic','Shepherd: get every drinker out on time'];
+const QUESTS=[
+ {id:'gate',t:'Gate Hunter',d:'First to spot our gate on the board',p:3},
+ {id:'walk',t:'Walk It',d:'Walk to the gate, time it, report back',p:3},
+ {id:'loo',t:'Pit Stop',d:'Find the nearest toilet on the way to the gate',p:2},
+ {id:'water',t:'Water Run',d:'Get every drinker a glass of water',p:3},
+ {id:'ten',t:'Ten Minute Call',d:'Call "10 minutes left" bang on time',p:2},
+ {id:'herd',t:'Herd the Cats',d:'Every drinker out of the bar by leave time',p:5},
+ {id:'photo',t:'Gate Selfie',d:'Group photo at the gate before boarding',p:3},
+ {id:'guess',t:'Mystery Destination',d:'Get a stranger to guess where you are flying',p:2},
+ {id:'crew',t:'Crew Spotter',d:'Spot pilots or cabin crew walking past. Repeatable',p:1,rep:true},
+ {id:'run',t:'Late Runner',d:'Spot someone sprinting for their flight. Repeatable',p:1,rep:true},
+ {id:'hen',t:'Party Spotter',d:'Spot a stag or hen do. Repeatable',p:1,rep:true}];
+let qPending=null;
+function drawScouts(){const sc=S.scouts||[];
+ if(!sc.length){$('scouts').innerHTML='<div class="role"><h3>No scouts this trip</h3><p>Everyone is drinking, so you are on your own. Tap New flight to add scouts.</p></div>';$('quests').innerHTML='';return}
+ const top=Math.max(...sc.map(c=>c.pts));
+ $('scouts').innerHTML=sc.map((c,i)=>{const r=ROLES[i%ROLES.length].split(': ');return`<div class="role${top>0&&c.pts===top?' mvp':''}"><div class="sc"><div><h3>${esc(c.n)}${top>0&&c.pts===top?' 🏅':''}</h3><p style="margin:0"><b style="color:var(--ink)">${r[0]}</b>: ${r[1]}</p></div><div class="pts">${c.pts} <small>pts</small></div></div><div class="bank"><span class="chip">Sip bank <b>${c.bank||0}</b></span><button class="give" data-give="${i}" ${(c.bank||0)<1?'disabled':''}>${(c.bank||0)<1?'Do a quest to earn sips':'GIVE A SIP 🍺'}</button></div></div>`}).join('');
+ $('quests').innerHTML=QUESTS.map(q=>{const st=S.quests[q.id];const done=st&&!q.rep;const by=st&&sc[st.by]?sc[st.by].n:'';
+  return`<button class="q${done?' done':''}" data-q="${q.id}"><span>${esc(q.t)}<small>${done?`Done by ${esc(by)}. Tap to undo`:esc(q.d)}${q.rep&&st?` · ${st.c} so far`:''}</small></span><em>${done?'✓':`+${q.p} pt${q.p>1?'s':''}`}</em></button>`}).join('')}
+function award(q,i){const sc=S.scouts;if(!sc[i])return;const st=S.quests[q.id]||{c:0,by:i};st.c++;st.by=i;S.quests[q.id]=st;sc[i].pts+=q.p;sc[i].bank=(sc[i].bank||0)+q.p;change();drawScouts()}
+$('quests').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=QUESTS.find(x=>x.id===b.dataset.q),sc=S.scouts||[],st=S.quests[q.id];
+ if(st&&!q.rep){if(sc[st.by]){sc[st.by].pts=Math.max(0,sc[st.by].pts-q.p);sc[st.by].bank=Math.max(0,(sc[st.by].bank||0)-q.p)}delete S.quests[q.id];change();drawScouts();return}
+ if(sc.length===1){award(q,0);return}
+ qPending=q;givePending=null;$('quests').after($('qwho'));$('qwho').classList.remove('hide');$('qwho').innerHTML=`<span class="lbl" style="flex-basis:100%">Who completed ${esc(q.t)}?</span>`+sc.map((c,i)=>`<button data-qw="${i}">${esc(c.n)}</button>`).join('');$('qwho').scrollIntoView({block:'nearest'})});
+let givePending=null;
+$('scouts').addEventListener('click',e=>{const b=e.target.closest('[data-give]');if(!b)return;const i=+b.dataset.give,c=S.scouts[i];if(!c||(c.bank||0)<1)return;
+ givePending=i;qPending=null;const w=$('qwho');w.classList.remove('hide');
+ w.innerHTML=`<span class="lbl" style="flex-basis:100%">${esc(c.n)} gives a sip to…</span>`+S.players.map((p,j)=>`<button data-gw="${j}">${esc(p.n)}</button>`).join('');
+ b.closest('.role').after(w);w.scrollIntoView({block:'nearest'})});
+$('qwho').addEventListener('click',e=>{const g=e.target.closest('[data-gw]');if(!g||givePending==null)return;
+ const c=S.scouts[givePending],p=S.players[+g.dataset.gw];givePending=null;$('qwho').classList.add('hide');$('quests').after($('qwho'));
+ if(!c||!p||(c.bank||0)<1)return;c.bank--;p.owe++;change();drawScouts();
+ popTarget=null;$('popHeard').textContent=`${c.n} spent 1 point from their sip bank`;$('popSip').textContent='SIP!';$('popWho').textContent=p.n;$('popSwap').innerHTML='';$('pop').classList.remove('hide');beep()});
+$('qwho').addEventListener('click',e=>{const b=e.target.closest('[data-qw]');if(!b||!qPending)return;award(qPending,+b.dataset.qw);qPending=null;$('qwho').classList.add('hide')});
+
+/* scout */
+['gate','walk'].forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;scout();tick();change(true)}));
+const far=()=>{const a=APTS[S.apt]||APTS.OTHER,g=String(S.gate||'').trim().toUpperCase();return g&&a.far?a.far(g):null};
+function scout(){const a=$('scoutAlert'),w=parseInt(S.walk,10),f=far();a.className='alert';
+ if(f){a.className='alert on red';a.textContent=f.msg}
+ if(w>10){a.className='alert on red';a.textContent=`${w} minute walk! B Team: finish your pints within 3 minutes.`}
+ else if(w>0&&!f){a.className='alert on ok';a.textContent=`Gate ${S.gate||'?'} is ${w} mins away. Stick to the plan.`}
+ drawGuide()}
+function drawGuide(){const a=APTS[S.apt]||APTS.OTHER;$('guideH').textContent=`Gate guide: ${a.n}`;
+ $('guideTips').innerHTML=[...a.tips,...GEN].map((t,i)=>`<div class="gtip"><i>${i+1}</i><span>${esc(t)}</span></div>`).join('');
+ const g=$('guideNow'),f=far(),w=parseInt(S.walk,10);
+ if(!S.gate){g.classList.add('hide');return}
+ const T=times();g.classList.remove('hide');
+ g.textContent=(f?f.msg+' ':`Gate ${S.gate}. `)+(w>0?`${w} minute walk. `:'Scout, time the walk. ')+`Leave by ${hm(T.leave)}, gate closes ${hm(T.close)}.`}
+
+/* clock */
+const hm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+function times(){const[h,m]=(S.dep||'13:05').split(':').map(Number);const dep=new Date();dep.setHours(h,m,0,0);
+ const f=far(),close=new Date(dep-(S.closeMin||30)*6e4),early=f?f.m:0;
+ return{close,last:new Date(close-(25+early)*6e4),leave:new Date(close-(20+early)*6e4)}}
+const flap=s=>[...s].map(c=>c===':'?'<b>:</b>':`<span>${c}</span>`).join('');
+function tick(){if(!S.flight)return;const now=new Date(),T=times();
+ $('tLast').textContent=hm(T.last);$('tLeave').textContent=hm(T.leave);$('tClose').textContent=hm(T.close);
+ let target=T.last,label='until LAST SIP',cls='status';
+ if(now>=T.last){target=T.leave;label='until you LEAVE. Toilet, then walk.';cls='status warn'}
+ if(now>=T.leave){target=T.close;label='GO GO GO. Gate closes in';cls='status go'}
+ const s=Math.max(0,Math.round((target-now)/1000));
+ $('clock').innerHTML=s>5999?flap('99:++'):flap(`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`);
+ const st=$('status');st.className=cls;
+ if(now>=T.close){st.textContent='Gate closed. Hope you are on the plane.';return}
+ st.textContent=(now<T.last&&T.last-now<=6e5?'10 minutes or less! ':'')+label}
+
+/* microphone: the browser's own speech recognition */
+function hear(text,final){$('heard').textContent=text?`“${text.slice(-80)}”`:'';const n=' '+norm(text)+' ';
+ for(const r of rules()){if(Date.now()-(lastFire[r.id]||0)<8000)continue;
+  if(r.w.some(w=>w&&n.includes(' '+w+' '))){fire(r,text.slice(-60));break}}}
+function micUi(on,msg){listening=on;$('micBtn').classList.toggle('on',on);$('micTitle').textContent=on?'Listening…':'Tap to start listening';if(msg)$('micNote').textContent=msg}
+$('micBtn').addEventListener('click',()=>{
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+ if(listening){if(rec){rec._stop=true;rec.stop()}micUi(false);return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){try{rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-GB';
+  rec.onresult=e=>{const r=e.results[e.results.length-1];hear(r[0].transcript,r.isFinal)};
+  rec.onend=()=>{if(!rec._stop&&listening){try{rec.start()}catch(e){}}else micUi(false)};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){rec._stop=true;micUi(false,'Mic blocked. Allow the microphone for gaterush.net in your browser, or tap the rules by hand.')}};
+  rec.start();micUi(true);return}catch(e){}}
+ micUi(false,'Voice listening works best in Chrome. On this browser the Board Watcher taps the rules by hand.')});
+
+function save(){try{localStorage.setItem('gaterush2',JSON.stringify(S))}catch(e){}}
+function change(quiet){S.t=Date.now();save();if(!quiet){drawPlayers()}else drawFinale()}
+
+$('reset').addEventListener('click',()=>{S.players.forEach(p=>{p.s=0;p.owe=0;p.l=100});(S.scouts||[]).forEach(c=>{c.pts=0;c.bank=0});S.quests={};drawScouts();S.gate='';S.walk='';$('gate').value='';$('walk').value='';scout();change()});
+$('newFlight').addEventListener('click',()=>{S.flight='';save();$('opener').classList.remove('hide')});
+
+function boot(fresh){$('opener').classList.add('hide');$('hFlight').textContent=S.flight;$('hRoute').textContent=`→ ${S.dest} · ${S.dep}`;
+ $('gate').value=S.gate;$('walk').value=S.walk;drawRules();drawPlayers();drawScouts();scout();tick();if(fresh)change(true)}
+if(S.flight&&S.players.length){$('fn').value=S.flight;$('dep').value=S.dep;$('dest').value=S.dest;$('apt').value=S.apt;$('closeMin').value=S.closeMin;OP={p:S.players.map(p=>p.n),c:(S.scouts||[]).map(c=>c.n)};plRows();$('go').disabled=false;boot(false)}
+setInterval(tick,1000);
+}
+</script>
+</body></html>
