@@ -79,7 +79,8 @@ input[type=time]{display:block;-webkit-appearance:none;appearance:none;min-width
  <p class="tag">The airport sip game. Enter your flight to board.</p>
  <form class="form" id="startForm">
   <label>Flight number<input id="fn" autocomplete="off" maxlength="8" placeholder="EZY1234"></label>
-  <div class="row2"><label>Departs<input id="dep" type="time" value="13:05"></label><label>Heading to<input id="dest" value="Düsseldorf"></label></div>
+  <div class="row2"><label>Departs<input id="dep" type="time"></label><label>Heading to<select id="dest"></select></label></div>
+  <label id="destOtherL" class="hide">Where to?<input id="destOther" maxlength="30" autocomplete="off" placeholder="Type your destination"></label>
   <div class="row2"><label>Flying from<select id="apt"></select></label><label>Gate closes (mins before)<input id="closeMin" type="number" inputmode="numeric" min="10" max="60" value="30"></label></div>
   <div class="plhead"><span>Drinkers</span><span id="pcount">1 of 12</span></div>
   <div id="plist"></div>
@@ -265,7 +266,7 @@ footer b{color:var(--ink)}footer a{color:var(--flap)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ');
-const blank=()=>({flight:'',dep:'13:05',dest:'Düsseldorf',apt:'LGW-N',closeMin:30,players:[],scouts:[],quests:{},gate:'',walk:'',t:0});
+const blank=()=>({flight:'',dep:'',dest:'',apt:'',closeMin:30,players:[],scouts:[],quests:{},gate:'',walk:'',t:0});
 const APTS={
  'LGW-N':{n:'London Gatwick North',tips:['Gates 101 to 113 are on the far pier over the airbridge. Allow about 15 minutes from the shops.'],far:g=>/^1(0[1-9]|1[0-3])$/.test(g)?{m:5,msg:`Gate ${g} is over the airbridge. Everything moves 5 minutes earlier.`}:null},
  'LGW-S':{n:'London Gatwick South',tips:['South Terminal gates are spread over three piers. The far ends can be a 10 to 15 minute walk.']},
@@ -276,12 +277,24 @@ const APTS={
  'STN':{n:'London Stansted',tips:['Most gates are in satellites reached by a shuttle train. Allow time to queue for it.'],far:g=>g?{m:5,msg:`Gate ${g} likely means the shuttle train. Everything moves 5 minutes earlier.`}:null},
  'LTN':{n:'London Luton',tips:['Walks are short, but security and the departure lounge get busy, so do not get comfy.']},
  'MAN':{n:'Manchester',tips:['Terminals are big and gates can be a long walk. Check the walking time signs.']},
+ 'BHX':{n:'Birmingham',tips:['One terminal, but the far gates are a good 10 minute walk. Check the walking time signs.']},
+ 'BRS':{n:'Bristol',tips:['Small terminal with short walks, but boarding queues build early.']},
+ 'EDI':{n:'Edinburgh',tips:['One long terminal. The far gates can be a 10 to 15 minute walk.']},
+ 'GLA':{n:'Glasgow',tips:['Gates are split across three piers. Check which pier before you settle in.']},
+ 'NCL':{n:'Newcastle',tips:['Compact terminal with short walks. Do not let that make you late.']},
+ 'LBA':{n:'Leeds Bradford',tips:['Small terminal, short walks, busy lounge at peak times.']},
+ 'LPL':{n:'Liverpool',tips:['Compact terminal. Most gates are within 5 to 10 minutes.']},
+ 'EMA':{n:'East Midlands',tips:['Small terminal with short walks, but boarding queues build early.']},
+ 'BFS':{n:'Belfast International',tips:['Short walks, but gates can be called late. Watch the board.']},
+ 'LCY':{n:'London City',tips:['Tiny terminal and gates close fast. Stay near the board.']},
  'OTHER':{n:'Another airport',tips:['Ask the Scout to find the walking time signs, or walk it once and time it.']}};
 const GEN=['Gates usually show on the boards and in your airline app around 40 to 50 minutes before departure. The Scout watches both.',
  'Gate closing is strict. Budget airlines usually close 30 minutes before departure, and some airlines close at 20.',
  'Use the walking time signs, then add 5 minutes because groups are slow.',
  'Toilets before you walk. Boarding pass open, passport in hand.',
  'Gates change. If the board says gate changed, the Scout re-times the walk.'];
+const DESTS=['Alicante','Amsterdam','Athens','Barcelona','Benidorm','Berlin','Budapest','Copenhagen','Corfu','Dubai','Dublin','Düsseldorf','Edinburgh','Faro','Fuerteventura','Geneva','Gran Canaria','Ibiza','Istanbul','Krakow','Lanzarote','Lisbon','Madrid','Malaga','Mallorca','Malta','Marrakech','Milan','New York','Nice','Paris','Porto','Prague','Rome','Sharm El Sheikh','Split','Tenerife','Venice','Zante'];
+const defDep=()=>{const d=new Date(Date.now()+36e5);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 let S=blank();
 try{const x=JSON.parse(localStorage.getItem('gaterush2'));if(x&&Array.isArray(x.players))S=Object.assign(blank(),x)}catch(e){}
 let rec=null,listening=false,actx=null,lastFire={},popTarget=null;
@@ -307,16 +320,23 @@ function addTo(k){sync();if(OP.p.length+OP.c.length>=MAXP)return;OP[k].push(`${L
 $('addP').addEventListener('click',()=>addTo('p'));$('addC').addEventListener('click',()=>addTo('c'));
 $('startForm').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;sync();const k=b.dataset.rm[0],i=+b.dataset.rm.slice(1);
  if(OP[k].length<=LIST[k].min)return;OP[k].splice(i,1);OP[k]=renum(k,OP[k]);plRows()});
-$('apt').innerHTML=Object.entries(APTS).map(([k,a])=>`<option value="${k}">${esc(a.n)}</option>`).join('');
-$('fn').addEventListener('input',()=>{$('go').disabled=!fnOk();const f=$('fn').value.toUpperCase();
+$('apt').innerHTML='<option value="" disabled selected>Choose airport</option>'+Object.entries(APTS).map(([k,a])=>`<option value="${k}">${esc(a.n)}</option>`).join('');
+$('dest').innerHTML='<option value="" disabled selected>Choose destination</option>'+DESTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')+'<option value="OTHER">Somewhere else…</option>';
+$('dep').value=defDep();
+const destVal=()=>$('dest').value==='OTHER'?$('destOther').value.trim():$('dest').value;
+const ready=()=>fnOk()&&!!$('apt').value&&!!destVal();
+const chk=()=>{$('go').disabled=!ready()};
+$('dest').addEventListener('change',()=>{const o=$('dest').value==='OTHER';$('destOtherL').classList.toggle('hide',!o);if(o)$('destOther').focus();chk()});
+$('destOther').addEventListener('input',chk);$('apt').addEventListener('change',chk);
+$('fn').addEventListener('input',()=>{chk();const f=$('fn').value.toUpperCase();
  if(/^(BA|BAW)\d/.test(f))$('closeMin').value=20;else if(/^(EZY|U2|FR|RYR|LS|EXS|W6|WZZ)\d/.test(f))$('closeMin').value=30});
 /* 18+ */
 let adult=false;try{adult=localStorage.getItem('gaterush18')==='yes'}catch(e){}
 if(adult)$('age').classList.add('hide');
 $('ageYes').addEventListener('click',()=>{try{localStorage.setItem('gaterush18','yes')}catch(e){}$('age').classList.add('hide');$('fn').focus()});
 $('ageNo').addEventListener('click',()=>{$('ageMsg').textContent='Sorry, Gate Rush is for over 18s only. Have a safe flight!';$('ageBtns').classList.add('hide')});
-$('startForm').addEventListener('submit',e=>{e.preventDefault();if(!fnOk())return;
- S.flight=$('fn').value.replace(/\s/g,'').toUpperCase();S.dep=$('dep').value||'13:05';S.dest=$('dest').value.trim()||'the destination';
+$('startForm').addEventListener('submit',e=>{e.preventDefault();if(!ready())return;
+ S.flight=$('fn').value.replace(/\s/g,'').toUpperCase();S.dep=$('dep').value||defDep();S.dest=destVal()||'the destination';
  S.apt=APTS[$('apt').value]?$('apt').value:'OTHER';S.closeMin=Math.max(10,Math.min(60,parseInt($('closeMin').value,10)||30));
  sync();const names=OP.p.map((v,i)=>v.trim()||`Drinker ${i+1}`).slice(0,MAXP);
  S.players=(names.length?names:['Drinker 1']).map(n=>({n,s:0,owe:0,l:100}));S.gate='';S.walk='';
@@ -467,7 +487,7 @@ $('newFlight').addEventListener('click',()=>{S.flight='';save();$('opener').clas
 
 function boot(fresh){$('opener').classList.add('hide');$('hFlight').textContent=S.flight;$('hRoute').textContent=`→ ${S.dest} · ${S.dep}`;
  $('gate').value=S.gate;$('walk').value=S.walk;drawRules();drawPlayers();drawScouts();scout();tick();if(fresh)change(true)}
-if(S.flight&&S.players.length){$('fn').value=S.flight;$('dep').value=S.dep;$('dest').value=S.dest;$('apt').value=S.apt;$('closeMin').value=S.closeMin;OP={p:S.players.map(p=>p.n),c:(S.scouts||[]).map(c=>c.n)};plRows();$('go').disabled=false;boot(false)}
+if(S.flight&&S.players.length){$('fn').value=S.flight;$('dep').value=S.dep||defDep();if(DESTS.includes(S.dest))$('dest').value=S.dest;else{$('dest').value='OTHER';$('destOther').value=S.dest;$('destOtherL').classList.remove('hide')}$('apt').value=APTS[S.apt]?S.apt:'OTHER';$('closeMin').value=S.closeMin;OP={p:S.players.map(p=>p.n),c:(S.scouts||[]).map(c=>c.n)};plRows();chk();boot(false)}
 setInterval(tick,1000);
 }
 </script>
